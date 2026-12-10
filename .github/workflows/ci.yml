@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Unit tests
+        run: cargo test
+
+      - name: Build release
+        run: cargo build --release
+
+      - name: Integration + Python interop suite (69 cases)
+        run: RZIP=target/release/rzip bash tests/integration.sh
+
+  static-aarch64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-musl
+
+      - name: Cross-check aarch64 static build
+        run: cargo build --release --target aarch64-unknown-linux-musl

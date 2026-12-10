@@ -1,0 +1,19 @@
+[package]
+name = "rzip"
+version = "1.0.0"
+edition = "2021"
+description = "rzip - repetition-aware ultra compressor (SHA-256 chunk dedup + LZMA ultra), pure Rust port"
+license = "Apache-2.0"
+
+[dependencies]
+lzma-rust2 = "0.26"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

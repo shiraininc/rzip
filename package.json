@@ -1,0 +1,38 @@
+{
+  "name": "rzip",
+  "version": "1.0.0",
+  "description": "rzip - repetition-aware ultra compressor (SHA-256 chunk dedup + LZMA ultra). Ships prebuilt static Linux binaries; zero dependencies.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shiraininc/rzip.git"
+  },
+  "bin": {
+    "rzip": "bin/rzip.js"
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "README.md",
+    "LICENSE"
+  ],
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "keywords": [
+    "compression",
+    "compressor",
+    "lzma",
+    "xz",
+    "dedup",
+    "backup",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=10"
+  }
+}

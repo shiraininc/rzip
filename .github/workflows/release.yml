@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: |
+            x86_64-unknown-linux-musl
+            aarch64-unknown-linux-musl
+
+      - name: Build static x86_64
+        run: cargo build --release --target x86_64-unknown-linux-musl
+
+      - name: Build static aarch64
+        run: cargo build --release --target aarch64-unknown-linux-musl
+
+      - name: Stage release assets
+        run: |
+          cp target/x86_64-unknown-linux-musl/release/rzip rzip-linux-x86_64
+          cp target/aarch64-unknown-linux-musl/release/rzip rzip-linux-aarch64
+          sha256sum rzip-linux-x86_64 rzip-linux-aarch64 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            rzip-linux-x86_64
+            rzip-linux-aarch64
+            SHA256SUMS.txt
+          generate_release_notes: true

@@ -1,0 +1,7 @@
+# Fully static musl builds need no external toolchain: rust-lld handles
+# linking for both targets (all dependencies are pure Rust).
+[target.x86_64-unknown-linux-musl]
+linker = "rust-lld"
+
+[target.aarch64-unknown-linux-musl]
+linker = "rust-lld"
