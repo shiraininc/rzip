@@ -1,16 +1,19 @@
 #!/bin/sh
-# rzip remote installer for Linux (Debian/Kali/Ubuntu, Alpine, Fedora, Arch...)
+# rzip installer for Linux (Debian/Kali/Ubuntu, Alpine, Fedora, Arch...)
 #
 # One-line install (downloads the static binary from GitHub Releases):
 #
 #   curl -fsSL https://raw.githubusercontent.com/shiraininc/rzip/main/install.sh | bash
 #
 # Options:
-#   PREFIX=/opt       sh install.sh       (or: sh install.sh /opt)
-#   RZIP_REPO=you/rzip sh install.sh      (forks welcome)
+#   PREFIX=/opt bash                      (or: sh install.sh /opt)
+#   RZIP_REPO=you/rzip bash               (forks welcome)
+#
+# If a dist/<asset> binary exists next to this script (repo clone or
+# downloaded kit), it is used directly; otherwise the binary is fetched
+# from the latest GitHub Release and verified against SHA256SUMS.txt.
 #
 # The binary is fully static (musl, no libc), so it works on any distro.
-# SHA256SUMS.txt from the release is verified when sha256sum is available.
 set -eu
 
 REPO="${RZIP_REPO:-shiraininc/rzip}"
@@ -44,22 +47,33 @@ fetch() {
 TMP=$(mktemp -d)
 trap 'rm -rf "${TMP}"' EXIT INT TERM
 
-echo "rzip installer: fetching ${ASSET} from github.com/${REPO} ..."
-fetch "${BASE}/${ASSET}" "${TMP}/${ASSET}"
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd || true)
+SOURCE="release"
+if [ -n "${HERE}" ] && [ -f "${HERE}/dist/${ASSET}" ]; then
+    # Repo clone or kit folder: use the bundled binary.
+    cp "${HERE}/dist/${ASSET}" "${TMP}/${ASSET}"
+    [ -f "${HERE}/dist/SHA256SUMS.txt" ] && cp "${HERE}/dist/SHA256SUMS.txt" "${TMP}/SHA256SUMS.txt"
+    SOURCE="bundled"
+fi
+if [ ! -f "${TMP}/${ASSET}" ]; then
+    echo "rzip installer: fetching ${ASSET} from github.com/${REPO} ..."
+    fetch "${BASE}/${ASSET}" "${TMP}/${ASSET}"
+fi
 chmod 0755 "${TMP}/${ASSET}"
 
-# Verify against the release checksum list. SHA256SUMS.txt covers both
-# architectures, so match the line for the asset we actually downloaded.
-if fetch "${BASE}/SHA256SUMS.txt" "${TMP}/SHA256SUMS.txt" 2>/dev/null \
-   && command -v sha256sum >/dev/null 2>&1; then
-    expected=$(grep " ${ASSET}\$" "${TMP}/SHA256SUMS.txt" | cut -d' ' -f1)
+# Verify the checksum. SHA256SUMS.txt covers both architectures, so match
+# the line for the asset we actually have.
+if [ ! -f "${TMP}/SHA256SUMS.txt" ] && [ "${SOURCE}" = "release" ]; then
+    fetch "${BASE}/SHA256SUMS.txt" "${TMP}/SHA256SUMS.txt" 2>/dev/null || true
+fi
+if [ -f "${TMP}/SHA256SUMS.txt" ] && command -v sha256sum >/dev/null 2>&1; then
+    expected=$(grep " ${ASSET}\$" "${TMP}/SHA256SUMS.txt" | cut -d' ' -f1 || true)
     actual=$(sha256sum "${TMP}/${ASSET}" | cut -d' ' -f1)
-    if [ -n "${expected}" ] && [ "${expected}" = "${actual}" ]; then
-        echo "rzip installer: SHA-256 checksum OK (${actual})."
-    else
+    if [ -z "${expected}" ] || [ "${expected}" != "${actual}" ]; then
         echo "rzip installer: checksum verification FAILED, aborting." >&2
         exit 1
     fi
+    echo "rzip installer: SHA-256 checksum OK (${actual})."
 fi
 
 if [ -e "${BINDIR}/rzip" ] && [ ! -f "${BINDIR}/rzip" ]; then
