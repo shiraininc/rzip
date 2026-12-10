@@ -5,6 +5,9 @@ set -u
 HERE=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 RZIP="${RZIP:-$HERE/../target/release/rzip}"
 PYRZIP="${PYRZIP:-$HERE/../reference/rzip.py}"
+# The suite changes directory while running; force absolute paths.
+case "${RZIP}" in   /*) ;; *) RZIP="$PWD/${RZIP}" ;; esac
+case "${PYRZIP}" in /*) ;; *) PYRZIP="$PWD/${PYRZIP}" ;; esac
 T=$(mktemp -d /tmp/rztest-suite.XXXXXX)
 PASS=0; FAIL=0
 
