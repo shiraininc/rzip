@@ -45,13 +45,17 @@ TMP=$(mktemp -d)
 trap 'rm -rf "${TMP}"' EXIT INT TERM
 
 echo "rzip installer: fetching ${ASSET} from github.com/${REPO} ..."
-fetch "${BASE}/${ASSET}" "${TMP}/rzip"
-chmod 0755 "${TMP}/rzip"
+fetch "${BASE}/${ASSET}" "${TMP}/${ASSET}"
+chmod 0755 "${TMP}/${ASSET}"
 
+# Verify against the release checksum list. SHA256SUMS.txt covers both
+# architectures, so match the line for the asset we actually downloaded.
 if fetch "${BASE}/SHA256SUMS.txt" "${TMP}/SHA256SUMS.txt" 2>/dev/null \
    && command -v sha256sum >/dev/null 2>&1; then
-    if (cd "${TMP}" && sha256sum --check --status SHA256SUMS.txt); then
-        echo "rzip installer: SHA-256 checksum OK."
+    expected=$(grep " ${ASSET}\$" "${TMP}/SHA256SUMS.txt" | cut -d' ' -f1)
+    actual=$(sha256sum "${TMP}/${ASSET}" | cut -d' ' -f1)
+    if [ -n "${expected}" ] && [ "${expected}" = "${actual}" ]; then
+        echo "rzip installer: SHA-256 checksum OK (${actual})."
     else
         echo "rzip installer: checksum verification FAILED, aborting." >&2
         exit 1
@@ -65,7 +69,7 @@ fi
 
 if [ -w "${BINDIR}" ] || [ -w "${PREFIX}" ] || [ -w "$(dirname "${BINDIR}")" ] 2>/dev/null; then
     mkdir -p "${BINDIR}"
-    install -m 0755 "${TMP}/rzip" "${BINDIR}/rzip"
+    install -m 0755 "${TMP}/${ASSET}" "${BINDIR}/rzip"
 else
     SUDO=""
     if [ "$(id -u)" -ne 0 ]; then
@@ -76,7 +80,7 @@ else
     if [ -n "${SUDO}" ]; then
         echo "rzip installer: need privileges to write ${BINDIR}, using ${SUDO} ..."
         ${SUDO} mkdir -p "${BINDIR}"
-        ${SUDO} install -m 0755 "${TMP}/rzip" "${BINDIR}/rzip"
+        ${SUDO} install -m 0755 "${TMP}/${ASSET}" "${BINDIR}/rzip"
     else
         echo "rzip installer: cannot write ${BINDIR} and no sudo/doas available." >&2
         echo "Install to a directory you own instead:" >&2
